@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG 맞춤형 대출 상환 계산기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        mg: {
+                            blue: '#0B4C8C',      // 신뢰감 있는 딥블루 (MG 메인 컬러톤)
+                            light: '#41C7F4',     // MG 밝은 블루
+                            green: '#009A3E',     // 포인트 그린
+                            bg: '#F3F6F9',        // 부드러운 배경색
+                            border: '#E2E8F0',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F3F6F9;
+            color: #333333;
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #0B4C8C;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        /* Custom Scrollbar for Table */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* Radio Button Styling */
+        .radio-label input:checked + div {
+            background-color: #0B4C8C;
+            color: white;
+            border-color: #0B4C8C;
+        }
+        
+        .tab-btn.active {
+            background-color: #0B4C8C;
+            color: white;
+            border-color: #0B4C8C;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen py-8 px-4 sm:px-6 lg:px-8 flex flex-col items-center">
+
+    <main class="w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+        <!-- Header -->
+        <header class="bg-mg-blue px-6 py-8 text-white relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none" style="background-image: radial-gradient(circle at 100% 0%, #41C7F4 0%, transparent 50%);"></div>
+            <div class="relative z-10 flex items-center gap-4">
+                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-mg-blue font-bold text-xl shadow-inner">
+                    MG
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold">맞춤형 대출 상환 계산기</h1>
+                    <p class="text-blue-100 mt-1 text-sm sm:text-base">고객님의 안정적인 금융계획을 지원합니다.</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            
+            <!-- Left Column: Inputs -->
+            <section class="lg:col-span-5 space-y-8">
+                
+                <!-- 1. 대출 금액 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">대출 금액 (만원)</label>
+                    <div class="relative">
+                        <input type="number" id="loanAmount" class="w-full text-right text-xl font-bold bg-gray-50 border border-gray-300 rounded-lg py-3 px-4 focus:ring-2 focus:ring-mg-blue focus:border-mg-blue outline-none transition" value="10000" min="0" step="10">
+                        <span class="absolute inset-y-0 right-10 pr-3 flex items-center text-gray-500 font-medium pointer-events-none">만원</span>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button type="button" onclick="addAmount(100)" class="px-3 py-1.5 text-sm bg-blue-50 text-mg-blue border border-blue-200 rounded-md hover:bg-blue-100 transition shadow-sm">+ 100만</button>
+                        <button type="button" onclick="addAmount(500)" class="px-3 py-1.5 text-sm bg-blue-50 text-mg-blue border border-blue-200 rounded-md hover:bg-blue-100 transition shadow-sm">+ 500만</button>
+                        <button type="button" onclick="addAmount(1000)" class="px-3 py-1.5 text-sm bg-blue-50 text-mg-blue border border-blue-200 rounded-md hover:bg-blue-100 transition shadow-sm">+ 1000만</button>
+                        <button type="button" onclick="resetAmount()" class="px-3 py-1.5 text-sm bg-gray-100 text-gray-600 border border-gray-200 rounded-md hover:bg-gray-200 transition shadow-sm ml-auto flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            초기화
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. 대출 기간 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">대출 기간</label>
+                    <div class="flex gap-4">
+                        <div class="flex-1 relative">
+                            <input type="number" id="loanTerm" class="w-full text-right text-xl font-bold bg-gray-50 border border-gray-300 rounded-lg py-3 px-4 focus:ring-2 focus:ring-mg-blue focus:border-mg-blue outline-none transition" value="2" min="1">
+                        </div>
+                        <div class="flex rounded-lg border border-gray-300 overflow-hidden bg-gray-50">
+                            <button type="button" id="btnYear" onclick="setTermUnit('year')" class="tab-btn active px-4 py-3 text-sm font-medium transition w-16">년</button>
+                            <button type="button" id="btnMonth" onclick="setTermUnit('month')" class="tab-btn px-4 py-3 text-sm font-medium transition border-l border-gray-300 w-16">개월</button>
+                        </div>
+                    </div>
+                    <input type="hidden" id="termUnit" value="year">
+                </div>
+
+                <!-- 3. 연 이자율 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">연 이자율 (%)</label>
+                    <div class="relative mb-4">
+                        <input type="number" id="loanRate" class="w-full text-right text-xl font-bold bg-gray-50 border border-gray-300 rounded-lg py-3 px-4 focus:ring-2 focus:ring-mg-blue focus:border-mg-blue outline-none transition" value="4.5" min="0" max="24" step="0.1">
+                        <span class="absolute inset-y-0 right-10 pr-3 flex items-center text-gray-500 font-medium pointer-events-none">%</span>
+                    </div>
+                    <input type="range" id="rateSlider" min="1" max="20" step="0.1" value="4.5">
+                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                        <span>1%</span>
+                        <span>20%</span>
+                    </div>
+                </div>
+
+                <!-- 4. 상환 방식 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-3">상환 방식</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label class="radio-label cursor-pointer relative">
+                            <input type="radio" name="repayType" value="equal_pi" class="sr-only" checked onchange="calculateLoan()">
+                            <div class="border border-gray-300 rounded-lg p-3 text-center transition hover:bg-gray-50 shadow-sm">
+                                <p class="font-bold text-sm">원리금균등</p>
+                                <p class="text-[11px] mt-1 opacity-80 font-normal">매월 동일한 금액 납부</p>
+                            </div>
+                        </label>
+                        <label class="radio-label cursor-pointer relative">
+                            <input type="radio" name="repayType" value="equal_p" class="sr-only" onchange="calculateLoan()">
+                            <div class="border border-gray-300 rounded-lg p-3 text-center transition hover:bg-gray-50 shadow-sm">
+                                <p class="font-bold text-sm">원금균등</p>
+                                <p class="text-[11px] mt-1 opacity-80 font-normal">납입금 점차 감소</p>
+                            </div>
+                        </label>
+                        <label class="radio-label cursor-pointer relative">
+                            <input type="radio" name="repayType" value="bullet" class="sr-only" onchange="calculateLoan()">
+                            <div class="border border-gray-300 rounded-lg p-3 text-center transition hover:bg-gray-50 shadow-sm">
+                                <p class="font-bold text-sm">만기일시</p>
+                                <p class="text-[11px] mt-1 opacity-80 font-normal">이자만 내고 만기에 원금</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Results & Summary -->
+            <section class="lg:col-span-7 bg-gray-50 rounded-2xl p-6 sm:p-8 flex flex-col border border-gray-200">
+                <h2 class="text-lg font-bold text-gray-800 border-b border-gray-200 pb-3 mb-5 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-mg-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    계산 결과 요약
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                    <!-- 총 이자 -->
+                    <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+                        <p class="text-sm text-gray-500 font-medium mb-1">총 대출 이자</p>
+                        <p class="text-2xl font-bold text-red-500"><span id="resTotalInterest">0</span><span class="text-lg font-normal text-gray-700 ml-1">원</span></p>
+                    </div>
+                    <!-- 1회차 월 납입금 -->
+                    <div class="bg-mg-blue p-5 rounded-xl shadow-md text-white">
+                        <p class="text-sm text-blue-100 font-medium mb-1">1회차 월 상환액 <span id="resFirstMonthType" class="text-xs font-light bg-blue-800 px-2 py-0.5 rounded-full ml-1">(원금+이자)</span></p>
+                        <p class="text-2xl font-bold"><span id="resFirstPayment">0</span><span class="text-lg font-normal text-blue-200 ml-1">원</span></p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex-1">
+                    <div class="flex justify-between items-end mb-4 border-b border-gray-100 pb-2">
+                        <p class="text-sm font-medium text-gray-500">총 상환금액 (원금 + 이자)</p>
+                        <p class="text-xl font-bold text-gray-800"><span id="resTotalPayment">0</span> 원</p>
+                    </div>
+                    
+                    <div class="text-sm text-gray-500 space-y-2">
+                        <div class="flex justify-between">
+                            <span>대출 원금</span>
+                            <span class="font-medium text-gray-800" id="resPrincipal">0 원</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>대출 기간</span>
+                            <span class="font-medium text-gray-800" id="resTermTxt">0개월</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <p class="text-xs text-gray-400 mt-4 text-center">
+                    * 본 계산 결과는 월 단위로 계산된 예상 금액이므로 실제 금융기관의 청구 금액과 약간의 오차가 발생할 수 있습니다. (원단위 절사 등)
+                </p>
+            </section>
+        </div>
+
+        <!-- Bottom: Schedule Table -->
+        <div class="border-t border-gray-200">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="font-bold text-gray-700">회차별 상환 스케줄</h3>
+                <span class="text-xs text-gray-500 bg-gray-200 px-2 py-1 rounded-md" id="tableHeaderInfo">총 0회차</span>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <div class="max-h-96 overflow-y-auto custom-scrollbar">
+                    <table class="w-full text-sm text-right whitespace-nowrap">
+                        <thead class="text-xs text-gray-500 bg-gray-100 sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th class="py-3 px-4 text-center font-bold">회차</th>
+                                <th class="py-3 px-4 font-bold">납입 원금</th>
+                                <th class="py-3 px-4 font-bold">대출 이자</th>
+                                <th class="py-3 px-4 font-bold text-mg-blue">월 상환금</th>
+                                <th class="py-3 px-4 font-bold">대출 잔액</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleBody" class="divide-y divide-gray-100 bg-white">
+                            <!-- Rows will be inserted by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // DOM Elements
+        const elAmount = document.getElementById('loanAmount');
+        const elTerm = document.getElementById('loanTerm');
+        const elTermUnit = document.getElementById('termUnit');
+        const elRate = document.getElementById('loanRate');
+        const elRateSlider = document.getElementById('rateSlider');
+        const btnYear = document.getElementById('btnYear');
+        const btnMonth = document.getElementById('btnMonth');
+        const scheduleBody = document.getElementById('scheduleBody');
+
+        // Formatter (Korean currency)
+        const formatKRW = (number) => {
+            return Math.floor(number).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        };
+
+        // Event Listeners for Live Calculation
+        elAmount.addEventListener('input', calculateLoan);
+        elTerm.addEventListener('input', calculateLoan);
+        
+        elRate.addEventListener('input', (e) => {
+            elRateSlider.value = e.target.value;
+            calculateLoan();
+        });
+        
+        elRateSlider.addEventListener('input', (e) => {
+            elRate.value = e.target.value;
+            calculateLoan();
+        });
+
+        // Add Quick Amount
+        function addAmount(addVal) {
+            let current = parseFloat(elAmount.value) || 0;
+            elAmount.value = current + addVal;
+            calculateLoan();
+        }
+
+        // Reset Amount
+        function resetAmount() {
+            elAmount.value = 0;
+            calculateLoan();
+        }
+
+        // Toggle Unit (Year / Month)
+        function setTermUnit(unit) {
+            elTermUnit.value = unit;
+            if (unit === 'year') {
+                btnYear.classList.add('active');
+                btnMonth.classList.remove('active');
+            } else {
+                btnMonth.classList.add('active');
+                btnYear.classList.remove('active');
+            }
+            calculateLoan();
+        }
+
+        // Core Calculation Logic
+        function calculateLoan() {
+            // Get inputs
+            const amountManwon = parseFloat(elAmount.value) || 0;
+            const principal = amountManwon * 10000; // Convert to KRW
+            const term = parseInt(elTerm.value) || 0;
+            const unit = elTermUnit.value;
+            const months = unit === 'year' ? term * 12 : term;
+            const rate = parseFloat(elRate.value) || 0;
+            const monthlyRate = (rate / 100) / 12;
+            const type = document.querySelector('input[name="repayType"]:checked').value;
+
+            // Clear table if invalid input
+            if (principal <= 0 || months <= 0) {
+                clearResults();
+                return;
+            }
+
+            let schedule = [];
+            let balance = principal;
+            let totalInterest = 0;
+            let totalPayment = 0;
+
+            if (type === 'equal_pi') {
+                // 1. 원리금균등분할상환
+                let pmt;
+                if (monthlyRate === 0) {
+                    pmt = principal / months; // 0% interest edge case
+                } else {
+                    pmt = (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+                }
+
+                for (let i = 1; i <= months; i++) {
+                    let interest = balance * monthlyRate;
+                    let p = pmt - interest;
+                    
+                    // Adjust last month rounding issues
+                    if (i === months) {
+                        p = balance;
+                        pmt = p + interest;
+                    }
+                    
+                    balance -= p;
+                    if (balance < 0) balance = 0;
+                    
+                    totalInterest += interest;
+                    schedule.push({ month: i, principal: p, interest: interest, payment: pmt, balance: balance });
+                }
+            } 
+            else if (type === 'equal_p') {
+                // 2. 원금균등분할상환
+                let p = principal / months;
+                
+                for (let i = 1; i <= months; i++) {
+                    let interest = balance * monthlyRate;
+                    let pmt = p + interest;
+                    
+                    balance -= p;
+                    if (balance < 0) balance = 0;
+                    
+                    totalInterest += interest;
+                    schedule.push({ month: i, principal: p, interest: interest, payment: pmt, balance: balance });
+                }
+            } 
+            else if (type === 'bullet') {
+                // 3. 만기일시상환
+                let interest = principal * monthlyRate;
+                
+                for (let i = 1; i <= months; i++) {
+                    let p = (i === months) ? principal : 0;
+                    let pmt = p + interest;
+                    
+                    balance -= p;
+                    if (balance < 0) balance = 0;
+                    
+                    totalInterest += interest;
+                    schedule.push({ month: i, principal: p, interest: interest, payment: pmt, balance: balance });
+                }
+            }
+
+            totalPayment = principal + totalInterest;
+            renderResults(schedule, principal, totalInterest, totalPayment, months, type);
+        }
+
+        // Render Results to DOM
+        function renderResults(schedule, principal, totalInterest, totalPayment, months, type) {
+            // Update Summary Card
+            document.getElementById('resTotalInterest').innerText = formatKRW(totalInterest);
+            document.getElementById('resFirstPayment').innerText = formatKRW(schedule[0].payment);
+            document.getElementById('resTotalPayment').innerText = formatKRW(totalPayment);
+            document.getElementById('resPrincipal').innerText = formatKRW(principal) + " 원";
+            document.getElementById('resTermTxt').innerText = months + " 개월";
+            document.getElementById('tableHeaderInfo').innerText = "총 " + months + "회차";
+
+            // Update label based on type
+            const typeLabel = document.getElementById('resFirstMonthType');
+            if (type === 'bullet') {
+                typeLabel.innerText = "(이자만 납부)";
+            } else {
+                typeLabel.innerText = "(원금+이자)";
+            }
+
+            // Update Table
+            scheduleBody.innerHTML = '';
+            
+            // For performance on very long loans (e.g. 50 years), we might want to paginate, 
+            // but for typical 1-30 years (360 rows), direct DOM insertion is fast enough.
+            let fragment = document.createDocumentFragment();
+            
+            schedule.forEach((row) => {
+                let tr = document.createElement('tr');
+                tr.className = "hover:bg-blue-50 transition duration-150";
+                
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center text-gray-500 font-medium">${row.month}</td>
+                    <td class="py-3 px-4 text-gray-700">${formatKRW(row.principal)}</td>
+                    <td class="py-3 px-4 text-red-400">${formatKRW(row.interest)}</td>
+                    <td class="py-3 px-4 text-mg-blue font-bold bg-blue-50/30">${formatKRW(row.payment)}</td>
+                    <td class="py-3 px-4 text-gray-500">${formatKRW(row.balance)}</td>
+                `;
+                fragment.appendChild(tr);
+            });
+            
+            scheduleBody.appendChild(fragment);
+        }
+
+        // Clear Results if inputs are invalid/empty
+        function clearResults() {
+            document.getElementById('resTotalInterest').innerText = "0";
+            document.getElementById('resFirstPayment').innerText = "0";
+            document.getElementById('resTotalPayment').innerText = "0";
+            document.getElementById('resPrincipal').innerText = "0 원";
+            document.getElementById('resTermTxt').innerText = "0개월";
+            document.getElementById('tableHeaderInfo').innerText = "총 0회차";
+            scheduleBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400">대출 금액과 기간을 입력해주세요.</td></tr>`;
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            calculateLoan();
+        };
+    </script>
+</body>
+</html>
